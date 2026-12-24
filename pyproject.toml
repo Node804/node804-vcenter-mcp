@@ -1,0 +1,88 @@
+[project]
+name = "node804-vcenter"
+dynamic = ["version"]
+description = "Workflow-shaped, read-first MCP server for VMware vCenter / vSphere"
+readme = "README.md"
+requires-python = ">=3.13"
+license = "MIT"
+keywords = ["mcp", "model-context-protocol", "vmware", "vcenter", "vsphere", "esxi"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: System Administrators",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: System :: Systems Administration",
+    "Typing :: Typed",
+]
+dependencies = [
+    "mcp[cli]>=1.3.0,<2.0",
+    "pydantic>=2.10.6,<3.0",
+    # SOAP (inventory, alarms, events, tasks, snapshots, licenses, host certs).
+    # pyVmomi 9.x still exposes the classic pyVmomi / pyVim import paths.
+    "pyvmomi>=9.0,<10",
+    # REST (/api/...) for appliance health, services, backup, vCenter certificates.
+    "httpx>=0.28.1,<1.0",
+    # PEM parsing for vCenter certificate expiry (Machine SSL, STS signing, roots).
+    "cryptography>=42,<52",
+    "keyring>=25.0,<30",
+    "node804-mcp-toolkit>=0.1.0,<1.0",
+]
+
+[[project.authors]]
+name = "Michael Pope"
+
+[project.scripts]
+node804-vcenter = "vcenter_mcp.server:main"
+node804-vcenter-setup = "vcenter_mcp.setup:main"
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0,<11.0",
+    "pytest-asyncio>=0.23,<2.0",
+    "respx>=0.21,<1.0",
+    "ruff==0.15.13",
+    "mypy>=1.10,<2.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "src/vcenter_mcp/__init__.py"
+
+# Allowlist: hatchling otherwise ships every non-ignored file in the working tree,
+# which can include local audit logs. PyPI uploads cannot be replaced.
+[tool.hatch.build.targets.sdist]
+include = ["/src", "/skills", "/tests", "/CHANGELOG.md", "/LICENSE", "/README.md"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/vcenter_mcp"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"skills/vsphere-engineer" = "vcenter_mcp/skills/vsphere-engineer"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["E501", "B008"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+disallow_untyped_defs = true
+# pyVmomi's dynamic type system has no annotations.
+disallow_untyped_calls = false
+
+[[tool.mypy.overrides]]
+module = ["mcp.*", "keyring", "keyring.*", "pyVmomi", "pyVmomi.*", "pyVim", "pyVim.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+markers = ["integration: requires a live vCenter (skipped by default)"]

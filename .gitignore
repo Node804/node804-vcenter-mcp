@@ -1,0 +1,23 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+dist/
+build/
+*.log
+.coverage
+htmlcov/
+.env
+vcenters.json
+audit*.log
+# Audit logs hold real host and VM names and IPs; never commit them.
+*.jsonl
+
+# Local Claude Code settings (per-machine permissions, not shared)
+.claude/settings.local.json
+
+# Generated duplication/analysis reports (jscpd, etc.)
+report/

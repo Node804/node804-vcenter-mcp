@@ -1,0 +1,193 @@
+# node804-vcenter (vcenter-mcp)
+
+A read-first MCP server for VMware vCenter / vSphere, shaped around the work
+admins actually do rather than around the API: a problems-only morning health
+check, snapshot and consolidation trouble after Veeam backups, full datastores,
+host Not Responding, VCSA appliance problems, certificate and license expiry,
+RVTools-style inventory, and "who did what" history.
+
+Built on [`node804-mcp-toolkit`](https://pypi.org/project/node804-mcp-toolkit/)
+for RBAC modes, JSONL audit, verify-by-default TLS, and lean responses.
+
+**Status: beta, read-only.** Automated tests use mocked pyVmomi objects and a
+mocked REST API; use against a live vCenter has been limited. See "Verify on a
+real vCenter" below before relying on it.
+
+## Tools (15, all read)
+
+| Group | Tool | What it answers |
+|---|---|---|
+| Meta | `server_status`, `list_vcenters`, `check_connectivity` | Posture; targets; SOAP + REST login, privilege probe, "role at wrong scope" warning |
+| Health | `get_health_summary` | **First call.** Problems only: alarms, hosts, clusters/HA, datastores, snapshots, VCSA, certificates, licenses, EoGS |
+| | `get_alarms`, `get_appliance_health`, `get_expirations` | Detail for each health area |
+| Inventory | `search_vms`, `get_vm_details`, `list_hosts`, `get_host_details`, `list_datastores` | RVTools-style rows with moref / instance UUID / NAA join keys |
+| History | `get_snapshot_audit`, `query_events`, `list_tasks` | Veeam-aware snapshot audit (backup-named snapshots, proxies holding foreign disks); events with retention edge; tasks |
+
+What makes it different from the community vCenter MCP servers:
+
+- **Problems-only rollup** with the threshold *and its source* on every finding.
+- **Explicit uncertainty**: `error`, `partial` (permission gaps), `unavailable`
+  (endpoint missing), `checks_failed`, `truncated`, `oldest_event_available`.
+- **Session handling**: lazy connect, idle probe, re-login on `NotAuthenticated`
+  / HTTP 401, reconnect on transport errors, 503 backoff.
+- **Bulk reads** through ContainerView + `RetrievePropertiesEx` with narrow
+  property sets and paging.
+- **Untrusted text quarantine**: annotations, snapshot descriptions and event
+  messages come back under `*_untrusted` keys.
+- **Join keys** for the other servers: datastore NAA ↔ MSA WWN, VM moref/UUID ↔
+  Veeam, UTC times ↔ PAN-OS / MSA / switch logs.
+
+## Install
+
+Requires Python 3.13 or newer.
+
+```powershell
+py -3.13 -m venv .venv
+.venv\Scripts\python -m pip install node804-vcenter
+```
+
+## vCenter service account
+
+Create a dedicated account (e.g. `svc-mcp-ro@vsphere.local`) and give it the
+built-in **Read-only** role at the **vCenter root with "Propagate to children"**.
+`check_connectivity` warns when login works but no hosts are visible (role
+assigned at the wrong scope).
+
+Appliance health, services, backup and vCenter certificate checks use the REST
+API. If the read-only account gets HTTP 403 on those, the summary lists them
+under `unavailable` / `checks_failed` and its status is `incomplete`, never
+`healthy`. Which extra privileges they need is still to be confirmed.
+
+The built-in Read-only role cannot read licenses. Without the
+`Global.Licenses` privilege, `get_expirations` still returns certificates and
+lists licenses under `unavailable`, and the health summary stays `incomplete`.
+To include license expiry, clone the role and add that privilege; it is not a
+read-only privilege, so decide whether that suits your environment.
+
+## Configure
+
+### Recommended: setup command
+
+Works for one vCenter or several. It asks for the password and stores it in the
+OS keychain (Windows Credential Manager, macOS Keychain, or Linux Secret
+Service), never in a file:
+
+```powershell
+.venv\Scripts\node804-vcenter-setup add prod vcenter.example.local --username svc-mcp-ro@vsphere.local
+.venv\Scripts\node804-vcenter-setup test prod
+```
+
+If several vCenters share one login, set it once and leave it off each `add`:
+
+```powershell
+.venv\Scripts\node804-vcenter-setup defaults --username svc-mcp-ro@vsphere.local --password
+.venv\Scripts\node804-vcenter-setup add prod vcenter.example.local
+.venv\Scripts\node804-vcenter-setup add dr vcenter-dr.example.local
+```
+
+`list` shows the targets and where each password comes from; `remove <name>`
+deletes a target and its stored password; `add <name> <host> --password`
+replaces a password. `--password` takes no value: it always prompts. If the
+command isn't found, use `python -m vcenter_mcp.setup`. Restart the server after
+a change.
+
+Hosts and usernames are saved in `~/.config/vcenter-mcp/vcenters.json`, which
+you can also edit by hand:
+
+```json
+{
+  "defaults": {"username": "svc-mcp-ro@vsphere.local"},
+  "vcenters": [{"name": "prod", "host": "vcenter.example.local"}]
+}
+```
+
+Passwords use the keychain service `vcenter-mcp`, with the target name (or
+`__default__` for the shared one) as the account, so
+`keyring set vcenter-mcp prod` works too. For each target the server tries its
+own password, then the shared one, then the `VCENTER_PASSWORD` environment
+variable. A target with none is skipped; `list_vcenters` shows it under
+`skipped`.
+
+A `password` placed in `vcenters.json` is moved to the keychain the next time
+the server starts. On a machine with no keychain (such as a headless Linux
+server), use `VCENTER_PASSWORD`; the setup command will not save a password in
+plain text.
+
+### Alternative: environment variables (one vCenter)
+
+Used only when `vcenters.json` provides no usable target. The keychain is **not**
+read in this setup, so all three variables are required:
+
+```powershell
+$env:VCENTER_HOST = "vcenter.example.local"
+$env:VCENTER_USERNAME = "svc-mcp-ro@vsphere.local"
+$env:VCENTER_PASSWORD = "..."
+```
+
+### TLS and other settings
+
+TLS is verified by default. Trust the VMCA root instead of turning verification
+off: download `https://<vcenter>/certs/download.zip`, extract the root `.crt`
+(PEM) and set `VCENTER_TLS_CA` to its path.
+
+| Var | Purpose |
+|---|---|
+| `VCENTER_MODE` | RBAC mode (default `read`; this build registers no writes) |
+| `VCENTER_AUDIT_LOG` | JSONL audit log path. Records host and VM names and IPs: keep it out of source control |
+| `VCENTER_TLS_VERIFY` / `VCENTER_TLS_CA` | TLS verification / custom CA bundle |
+| `VCENTER_CONFIG` | Path to vcenters.json |
+| `VCENTER_API_TIMEOUT` | Request timeout seconds (default 60) |
+| `VCENTER_PC_PAGE_SIZE` | PropertyCollector page size (default 250) |
+| `VCENTER_TH_<NAME>` | Threshold overrides, e.g. `VCENTER_TH_SNAPSHOT_WARN_DAYS=7` |
+
+## MCP client config
+
+```json
+{
+  "mcpServers": {
+    "vcenter": {
+      "command": "C:\\path\\to\\.venv\\Scripts\\python.exe",
+      "args": ["-m", "vcenter_mcp"],
+      "env": {"VCENTER_AUDIT_LOG": "C:\\path\\to\\vcenter-audit.jsonl"}
+    }
+  }
+}
+```
+
+The `vsphere-engineer` skill in `skills/` holds the playbooks (morning check,
+snapshot consolidation, datastore full, cert/license expiry, host not
+responding) and the health model / tool map references.
+
+## Verify on a real vCenter
+
+1. `check_connectivity` — SOAP and REST both `ok`, visible host/VM counts right.
+2. `get_health_summary` — compare against the vSphere Client: triggered alarms,
+   datastore free %, snapshots, host states.
+3. `get_appliance_health` and `get_expirations` — note anything under
+   `unavailable` (REST paths or privileges that differ on your build).
+4. `get_snapshot_audit` during and after a Veeam job.
+5. `query_events hours=24` — check `oldest_event_available` and that times are UTC.
+
+## Development
+
+From a clone of the repository:
+
+```powershell
+py -3.13 -m venv .venv
+.venv\Scripts\python -m pip install -e ".[dev]"
+.venv\Scripts\python -m pytest -q
+.venv\Scripts\ruff check src tests
+.venv\Scripts\mypy src
+```
+
+## Roadmap
+
+- **Phase 2 — troubleshooting and joins:** `get_performance` (computed CPU
+  ready / co-stop / latency % with interval and stats level), `find_contention`,
+  `get_storage_paths`, `get_datastore_backing`, `list_clusters`,
+  `get_cluster_capacity` (N / N-1), `check_maintenance_readiness`, `get_properties`.
+- **Phase 3 — audits:** VM hygiene, host config drift / hardening, reclaimable
+  capacity, vLCM compliance, permissions.
+- **Phase 4 — gated writes:** dry-run-by-default snapshot create/remove,
+  media disconnect, alarm acknowledge, power, vMotion, maintenance mode, each
+  tier on its own vCenter account.
