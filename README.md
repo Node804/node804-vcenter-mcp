@@ -13,7 +13,7 @@ for RBAC modes, JSONL audit, verify-by-default TLS, and lean responses.
 mocked REST API; use against a live vCenter has been limited. See "Verify on a
 real vCenter" below before relying on it.
 
-## Tools (15, all read)
+## Tools (23, all read)
 
 | Group | Tool | What it answers |
 |---|---|---|
@@ -21,6 +21,11 @@ real vCenter" below before relying on it.
 | Health | `get_health_summary` | **First call.** Problems only: alarms, hosts, clusters/HA, datastores, snapshots, VCSA, certificates, licenses, EoGS |
 | | `get_alarms`, `get_appliance_health`, `get_expirations` | Detail for each health area |
 | Inventory | `search_vms`, `get_vm_details`, `list_hosts`, `get_host_details`, `list_datastores` | RVTools-style rows with moref / instance UUID / NAA join keys |
+| Troubleshooting | `find_contention`, `get_performance` | Who is short of CPU, memory or disk now; one VM or host over time (CPU ready / co-stop % per vCPU, latency, with the interval and statistics level) |
+| | `get_storage_paths`, `get_datastore_backing` | Dead, single or uneven paths; datastore ↔ NAA/LUN or NFS export ↔ host mounts and paths |
+| Capacity | `list_clusters`, `get_cluster_capacity` | HA/DRS settings; load now (N) and with the largest host lost (N-1) |
+| | `check_maintenance_readiness` | Can each running VM leave this host? Names each blocker, and what it did not check |
+| Other | `get_properties` | Named vSphere API properties no other tool returns; credentials are withheld |
 | History | `get_snapshot_audit`, `query_events`, `list_tasks` | Veeam-aware snapshot audit (backup-named snapshots, proxies holding foreign disks); events with retention edge; tasks |
 
 What makes it different from the community vCenter MCP servers:
@@ -167,16 +172,24 @@ responding) and the health model / tool map references.
    `unavailable` (REST paths or privileges that differ on your build).
 4. `get_snapshot_audit` during and after a Veeam job.
 5. `query_events hours=24` — check `oldest_event_available` and that times are UTC.
+6. `get_performance` on a busy VM: compare CPU ready % with the vSphere Client's
+   real-time chart (ms ÷ 20,000 × 100 ÷ vCPUs), then `hours=24` for history.
+7. `find_contention`: note any counter always listed under `unavailable`.
+8. `get_storage_paths verbose=true` and `get_datastore_backing`: compare path
+   counts and NAA IDs with the host's Storage Devices page.
+9. `get_cluster_capacity`, and `check_maintenance_readiness` on a host you are
+   about to patch: compare with what DRS actually does.
 
 ## Development
 
 From a clone of the repository:
 
 ```powershell
-py -3.13 -m venv .venv
-.venv\Scripts\python -m pip install -e ".[dev]"
+py -3.13 scripts/bootstrap.py
 .venv\Scripts\python scripts/check.py
 ```
 
-`scripts/check.py` runs lint, format, type checks and tests without changing any
-files. CI runs the same command. Project rules are in [AGENTS.md](https://github.com/Node804/node804-vcenter-mcp/blob/main/AGENTS.md).
+`scripts/bootstrap.py` creates `.venv`, installs the locked dependencies and starts
+the server once to prove it works. `scripts/check.py` runs lint, format, type checks, tests, a secret scan, a
+dependency vulnerability audit (needs internet access) and size limits without
+changing any files. CI runs the same command. Project rules are in [AGENTS.md](https://github.com/Node804/node804-vcenter-mcp/blob/main/AGENTS.md).

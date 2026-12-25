@@ -141,7 +141,7 @@ def _device_rows(devices: list[Any], ds_names: dict[str, str]) -> dict[str, Any]
     }
 
 
-def register_inventory_tools(ctx: ToolContext) -> None:
+def register_inventory_tools(ctx: ToolContext) -> None:  # noqa: C901, PLR0915
     @ctx.gate.tool(ctx.mcp, required=Mode.READ)
     async def search_vms(
         vcenter: VCenterParam = None,

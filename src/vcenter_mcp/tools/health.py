@@ -71,7 +71,7 @@ def _all_certificates(client: VCenterClient) -> tuple[list[dict[str, Any]], list
     return vc_items + host_items, vc_unavail + host_unavail + denied
 
 
-def _check_functions(
+def _check_functions(  # noqa: C901
     client: VCenterClient, include_events: bool
 ) -> dict[str, Callable[[], dict[str, Any]]]:
     """Each check returns ``{"problems": [...], "partial": {...}?, "context": {...}?}``."""
@@ -181,9 +181,9 @@ async def _run_check(
         return name, None, f"{exc.__class__.__name__}: check failed internally"
 
 
-def register_health_tools(ctx: ToolContext) -> None:
+def register_health_tools(ctx: ToolContext) -> None:  # noqa: C901, PLR0915
     @ctx.gate.tool(ctx.mcp, required=Mode.READ)
-    async def get_health_summary(
+    async def get_health_summary(  # noqa: C901, PLR0912
         vcenter: VCenterParam = None,
         include_info: Annotated[
             bool, Field(description="Also list info-level items (e.g. hosts in maintenance).")

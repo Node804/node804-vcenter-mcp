@@ -57,7 +57,7 @@ def test_add_stores_password_in_keychain_only(
     out = capsys.readouterr()
     assert "s3cret!" not in cfg.read_text() + out.out + out.err
     target = targets.resolve_target("prod")
-    assert target is not None and target.password == "s3cret!"
+    assert target is not None and target.password == "s3cret!"  # pragma: allowlist secret
 
 
 def test_shared_defaults_need_no_prompt_per_target(
@@ -183,9 +183,14 @@ def _plaintext(cfg: Path) -> None:
         json.dumps(
             {
                 "note": "kept",
-                "defaults": {"username": "u", "password": "shared"},
+                "defaults": {"username": "u", "password": "shared"},  # pragma: allowlist secret
                 "vcenters": [
-                    {"name": "prod", "host": "vc1", "password": "own", "site": "kept"},
+                    {
+                        "name": "prod",
+                        "host": "vc1",
+                        "password": "own",  # pragma: allowlist secret
+                        "site": "kept",
+                    },
                     {"name": "dr", "host": "vc2"},
                 ],
             }
@@ -207,7 +212,7 @@ def test_plaintext_passwords_move_to_the_keychain(cfg: Path, keychain: Keychain)
         ],
     }
     dr = targets.resolve_target("dr")
-    assert dr is not None and dr.password == "shared"
+    assert dr is not None and dr.password == "shared"  # pragma: allowlist secret
 
 
 def test_plaintext_still_works_when_there_is_no_keychain(
@@ -218,8 +223,8 @@ def test_plaintext_still_works_when_there_is_no_keychain(
     _no_keychain(monkeypatch)
     targets.load_target_config()
     prod, dr = targets.resolve_target("prod"), targets.resolve_target("dr")
-    assert prod is not None and prod.password == "own"
-    assert dr is not None and dr.password == "shared"
+    assert prod is not None and prod.password == "own"  # pragma: allowlist secret
+    assert dr is not None and dr.password == "shared"  # pragma: allowlist secret
     err = capsys.readouterr().err
     assert cfg.read_text() == before and "plain text" in err and "own" not in err
 

@@ -34,6 +34,22 @@ class Thresholds:
     backup_max_age_hours: float = 26
     # Error/warning events counted for context in the health summary.
     event_window_hours: float = 24
+    # VM CPU, averaged over the window and per vCPU (KB 386180, KB 308290).
+    cpu_ready_warn_pct: float = 5
+    cpu_ready_crit_pct: float = 10
+    cpu_costop_warn_pct: float = 3
+    cpu_limited_warn_pct: float = 1
+    # Storage latency — KB 308290 uses 25 ms; other sources say 10 or 50.
+    disk_latency_warn_ms: float = 25
+    disk_latency_crit_ms: float = 50
+    # Ballooning or swapping means the host is, or was, short of memory (unsourced).
+    mem_balloon_warn_mb: float = 1
+    mem_swapped_warn_mb: float = 1
+    mem_swap_in_crit_kbps: float = 1
+    # Host and cluster load — common operating defaults (unsourced).
+    host_cpu_warn_pct: float = 90
+    host_memory_warn_pct: float = 95
+    capacity_warn_pct: float = 80
 
 
 def _load() -> Thresholds:
@@ -56,6 +72,13 @@ SOURCES = {
     "certificate": "vCenter certificate alarm (30 d) / vCheck (60 d)",
     "license": "KB 416814 — expired license disconnects hosts",
     "vcsa_backup": "Broadcom recommends daily VCSA file-based backup",
+    "cpu_ready": "KB 386180: 5% baseline, 10% warning",
+    "cpu_costop": "KB 308290: %CSTP above 3",
+    "cpu_limited": "KB 308290: %MLMTD of 1 or more means a CPU limit is throttling",
+    "disk_latency": "KB 308290: 25 ms; other sources use 10 or 50 ms",
+    "memory_pressure": "server default, no vendor threshold",
+    "host_load": "server default, no vendor threshold",
+    "capacity": "server default, no vendor threshold",
     "vsphere7_eogs": "vSphere 7 End of General Support 2025-10-02 (KB 415405)",
 }
 

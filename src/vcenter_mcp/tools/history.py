@@ -17,7 +17,7 @@ from ._common import ToolContext, VCenterParam, client_call, partial_note
 EntityKind = Literal["vm", "host", "datastore", "cluster"]
 
 
-def register_history_tools(ctx: ToolContext) -> None:
+def register_history_tools(ctx: ToolContext) -> None:  # noqa: C901
     @ctx.gate.tool(ctx.mcp, required=Mode.READ)
     async def get_snapshot_audit(
         vcenter: VCenterParam = None,
