@@ -65,9 +65,9 @@ If unsure which tool fits, read `references/tool-map.md`.
 | "What expires soon?" / cert or license errors / hosts disconnected after renewal date | `references/playbooks/cert-and-license-expiry.md` |
 | "Host Not Responding / Disconnected" | `references/playbooks/host-not-responding.md` |
 
-Planned with the next server phase (tools not yet built): VM-slow / contention
-triage (computed CPU-ready %), storage path loss, maintenance readiness,
-capacity at N-1, unprotected-VM reconciliation with Veeam.
+Not covered by the tools: VM-slow / contention triage (CPU-ready %), storage
+path loss, maintenance readiness, capacity at N-1, unprotected-VM reconciliation
+with Veeam. Say so rather than guessing.
 
 ## General workflow
 

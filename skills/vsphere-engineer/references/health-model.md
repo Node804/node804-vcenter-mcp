@@ -40,7 +40,7 @@ Conflicting sources worth naming when relevant: storage latency 10 ms (KB
 
 - Per-partition VCSA disk use (only a storage colour) → SSH `df -h` / `df -i`.
 - ESXi logs (vmkernel, hostd, vobd), esxtop-only metrics.
-- Performance contention (CPU ready, latency) — planned `get_performance`.
+- Performance contention (CPU ready, latency) → vSphere Client performance charts or esxtop.
 - Firewall drops (use panos), array faults (use HPE-MSA), backup job state (use vbr).
 
 ## Known noisy states

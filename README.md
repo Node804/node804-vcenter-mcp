@@ -175,19 +175,8 @@ From a clone of the repository:
 ```powershell
 py -3.13 -m venv .venv
 .venv\Scripts\python -m pip install -e ".[dev]"
-.venv\Scripts\python -m pytest -q
-.venv\Scripts\ruff check src tests
-.venv\Scripts\mypy src
+.venv\Scripts\python scripts/check.py
 ```
 
-## Roadmap
-
-- **Phase 2 — troubleshooting and joins:** `get_performance` (computed CPU
-  ready / co-stop / latency % with interval and stats level), `find_contention`,
-  `get_storage_paths`, `get_datastore_backing`, `list_clusters`,
-  `get_cluster_capacity` (N / N-1), `check_maintenance_readiness`, `get_properties`.
-- **Phase 3 — audits:** VM hygiene, host config drift / hardening, reclaimable
-  capacity, vLCM compliance, permissions.
-- **Phase 4 — gated writes:** dry-run-by-default snapshot create/remove,
-  media disconnect, alarm acknowledge, power, vMotion, maintenance mode, each
-  tier on its own vCenter account.
+`scripts/check.py` runs lint, format, type checks and tests without changing any
+files. CI runs the same command. Project rules are in [AGENTS.md](https://github.com/Node804/node804-vcenter-mcp/blob/main/AGENTS.md).
