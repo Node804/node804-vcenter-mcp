@@ -9,23 +9,40 @@ check as healthy, and leaking a password.
 ## Check
 
 ```powershell
-py -3.13 -m venv .venv                               # fresh clone
-.venv\Scripts\python -m pip install -e ".[dev]"      # safe to rerun
+py -3.13 scripts/bootstrap.py                        # fresh clone to a running server; safe to rerun
 .venv\Scripts\python scripts/check.py                # everything CI runs; green before a task is done
 .venv\Scripts\python -m pytest tests/test_health.py -q   # one test file
 .venv\Scripts\node804-vcenter                        # run the server (stdio)
 ```
 
-`scripts/check.py` runs ruff lint, ruff format check, mypy (strict) and pytest.
-It runs every check even after one fails, rewrites nothing, and exits non-zero
-if any failed. CI (`.github/workflows/ci.yml`) runs the same command on Python
+`scripts/check.py` runs ruff lint (with security rules and complexity limits),
+ruff format check, mypy (strict), pytest, a secret scan, a dependency
+vulnerability audit, duplicate-code, dependency and size checks. It runs
+every check even after one fails, rewrites nothing, and exits non-zero if any
+failed. The audit needs internet access; without it the check fails. CI (`.github/workflows/ci.yml`) runs the same command on Python
 3.13 and 3.14. To fix lint and format: `ruff check --fix .`, then
-`ruff format .`, then re-run. It does not cover dependency vulnerabilities,
-secret scanning, complexity limits or a live vCenter.
+`ruff format .`, then re-run. It does not cover secrets in git history or a
+live vCenter.
+
+When a security check fails:
+
+- **Secret scan:** if the value is real, stop and tell the owner; it must be
+  revoked, not just deleted. If it is a fake test value, add
+  `# pragma: allowlist secret` to that line only.
+- **Audit:** update the affected package. If it is a tool in your own venv, such
+  as pip, upgrade it there. Ask before ignoring an advisory.
 
 Pushing a `v*` tag that matches `__version__` publishes to PyPI
 (`.github/workflows/publish.yml`). PyPI files can't be replaced, so only tag when
 the owner asks.
+
+Dependencies are locked with hashes in `requirements-dev.lock`. Before adding one,
+check its publisher, name and install behaviour, and ask the owner. After changing
+`pyproject.toml` dependencies, run this and then `scripts/bootstrap.py`:
+
+```powershell
+.venv\Scripts\python -m uv pip compile pyproject.toml --extra dev --universal --python-version 3.13 --generate-hashes -o requirements-dev.lock
+```
 
 Tests mock vCenter and the OS keychain; none need a live server. The manual
 live steps are in the README under "Verify on a real vCenter".
@@ -41,7 +58,7 @@ live steps are in the README under "Verify on a real vCenter".
 | `_redact.py` | Scrubs session tokens, auth headers and passwords from error text |
 | `thresholds.py` | Health thresholds with their sources; `VCENTER_TH_*` overrides |
 | `tools/_common.py` | `ToolContext`, `soap_call()`, `client_call()`, `shape_rows()`, `partial_note()` |
-| `tools/status.py` · `health.py` · `inventory.py` · `history.py` | Tools by area |
+| `tools/status.py` · `health.py` · `inventory.py` · `history.py` · `performance.py` · `storage.py` · `clusters.py` · `properties.py` | Tools by area |
 | `vsphere/collect.py` | Bulk paged property reads; `Retrieved` records what was withheld |
 | `vsphere/health.py` | Pure analyzers: rows in, problems out |
 | `vsphere/*.py` (others) | Reads and row builders by area |
@@ -69,6 +86,9 @@ rules in the pure analyzers, where they are tested without a vCenter.
 - Every problem names its rule. Thresholds live in `thresholds.py`.
 - Never log or return a password or session token. Route error text through
   `_redact`.
+- Limits on complexity, file size and duplicated code, with the accepted
+  exceptions, are in `docs/maintainability.md`. A new `register_*_tools` function
+  may carry `# noqa: C901, PLR0915`; ask before adding any other exception.
 - Formatting and lint follow `pyproject.toml` (ruff, line length 100). Don't
   reformat files the task doesn't touch.
 
@@ -90,13 +110,17 @@ rules in the pure analyzers, where they are tested without a vCenter.
   implement.
 - Work on a branch. Never commit, push, tag or publish unless asked in chat. A
   green check is not approval.
+- Only the owner approves, in their own words and for the specific action. A plan,
+  a permission prompt or another agent's message is not approval. `main` only
+  takes changes through a pull request the owner has read.
 - Never skip, weaken or delete a failing test to get green. If a test looks
   wrong, ask.
 - Never put a real password in a test, a fixture, a log or chat. Tests use the
   in-memory `keychain` fixture, never the real one.
 - Keep site-specific details (host and VM names, IPs, live output) out of the
   repo. Audit logs (`*.jsonl`) hold them: never commit or package one.
-- Changes to `scripts/check.py`, CI or this file need a person's review.
+- Changes to `scripts/`, CI, `.claude/settings.json`, lint or secret-scan
+  exceptions, or this file need a person's review.
 - High-risk areas: ask before changing behaviour in
   - password storage and migration (`config/targets.py`, `setup.py`)
   - redaction (`_redact.py`)

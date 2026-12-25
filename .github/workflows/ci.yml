@@ -26,12 +26,10 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
-          cache-dependency-path: pyproject.toml
-      - name: Install package and dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -e ".[dev]"
-      # One command, the same one used locally: lint, format check, mypy, pytest.
+          cache-dependency-path: requirements-dev.lock
+      - name: Set up from locked dependencies and start the server
+        run: python scripts/bootstrap.py
+      # One command, the same one used locally; see scripts/check.py for the list.
       # vCenter is mocked; no server or credentials are needed.
       - name: Check
-        run: python scripts/check.py
+        run: .venv/bin/python scripts/check.py

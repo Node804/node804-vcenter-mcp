@@ -26,6 +26,14 @@ EXPECTED_TOOLS = {
     "get_snapshot_audit",
     "query_events",
     "list_tasks",
+    "get_performance",
+    "find_contention",
+    "get_storage_paths",
+    "get_datastore_backing",
+    "list_clusters",
+    "get_cluster_capacity",
+    "check_maintenance_readiness",
+    "get_properties",
 }
 
 

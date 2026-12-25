@@ -43,6 +43,15 @@ dev = [
     "respx>=0.21,<1.0",
     "ruff==0.15.13",
     "mypy>=1.10,<2.0",
+    "pip-audit>=2.10,<3.0",
+    "detect-secrets>=1.5,<2.0",
+    "pylint>=4.0,<5.0",  # duplicate-code check only; ruff does the linting
+    "uv>=0.14,<1.0",  # writes requirements-dev.lock
+    # Build tools, so releases use locked versions too.
+    "build>=1.2,<2.0",
+    "twine>=6.0,<8.0",
+    "hatchling>=1.27,<2.0",
+    "editables>=0.5,<1.0",
 ]
 
 [build-system]
@@ -68,8 +77,28 @@ line-length = 100
 target-version = "py313"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF", "S", "C901", "PLR0912", "PLR0915"]
 ignore = ["E501", "B008"]
+
+# Limits per function. Existing exceptions are marked where they occur; see AGENTS.md.
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.pylint]
+max-branches = 12
+max-statements = 50
+
+[tool.ruff.lint.per-file-ignores]
+# Tests use assert and fake credentials; the secret scan still covers them.
+"tests/**" = ["S101", "S105", "S106"]
+
+[tool.pylint.main]
+disable = ["all"]
+enable = ["duplicate-code"]
+
+[tool.pylint.similarities]
+min-similarity-lines = 6
+ignore-imports = true
 
 [tool.mypy]
 python_version = "3.13"

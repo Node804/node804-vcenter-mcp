@@ -69,6 +69,12 @@ async def client_call(
         return {"error": err.message, "error_kind": err.kind}
 
 
+def cache_key(ctx: ToolContext, vcenter: str | None) -> str:
+    """Name-cache key for the resolved vCenter."""
+    client = ctx.resolve(vcenter)
+    return client.target.name if not isinstance(client, dict) else "default"
+
+
 def is_error(value: Any) -> bool:
     return isinstance(value, dict) and "error" in value
 
@@ -113,12 +119,18 @@ def shape_rows(
     return out
 
 
-def partial_note(retrieved: Any) -> dict[str, Any]:
-    """``{"partial": True, "missing": [...]}`` when a walk hit permission gaps."""
-    if getattr(retrieved, "partial", False):
+def gap_note(gaps: list[dict[str, Any]], limit: int = 20) -> dict[str, Any]:
+    """``unavailable`` items (capped) and their full count; empty when there are none."""
+    return {"unavailable": gaps[:limit], "unavailable_count": len(gaps)} if gaps else {}
+
+
+def partial_note(*retrieved: Any) -> dict[str, Any]:
+    """``{"partial": True, "missing": [...]}`` when any walk hit permission gaps."""
+    gaps = [r for r in retrieved if getattr(r, "partial", False)]
+    if gaps:
         return {
             "partial": True,
-            "missing": retrieved.problems(),
+            "missing": [m for r in gaps for m in r.problems()][:10],
             "partial_note": "Some objects/properties were withheld (usually NoPermission). "
             "This list is incomplete — do not treat absent items as non-existent.",
         }
@@ -128,7 +140,9 @@ def partial_note(retrieved: Any) -> dict[str, Any]:
 __all__ = [
     "ToolContext",
     "VCenterParam",
+    "cache_key",
     "client_call",
+    "gap_note",
     "is_error",
     "partial_note",
     "run_blocking",

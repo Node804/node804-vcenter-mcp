@@ -30,6 +30,13 @@ vSphere has no single `health` field. Health is spread across:
 | Certificate days left | ≤ 60 | ≤ 30 / expired | vCenter alarm 30 d; vCheck 60 d |
 | License days left | ≤ 90 | ≤ 30 / expired | KB 416814 (expiry disconnects hosts) |
 | VCSA backup age | > 26 h | last job FAILED | Broadcom: daily backups |
+| CPU ready, per vCPU | ≥ 5% | ≥ 10% | KB 386180 |
+| CPU co-stop, per vCPU | ≥ 3% | — | KB 308290 (%CSTP) |
+| CPU limit throttling | ≥ 1% | — | KB 308290 (%MLMTD) |
+| Disk latency | ≥ 25 ms | ≥ 50 ms | KB 308290 (25 ms) |
+| Balloon / swapped memory | ≥ 1 MB | swapping in now | unsourced default |
+| Host CPU / memory | ≥ 90% / ≥ 95% | — | unsourced default |
+| Cluster load at N-1 | ≥ 80% | > 100% | unsourced default |
 | vCenter 6.x/7.x | past EoGS | — | vSphere 7 EoGS 2025-10-02 (KB 415405) |
 
 Conflicting sources worth naming when relevant: storage latency 10 ms (KB
@@ -40,7 +47,8 @@ Conflicting sources worth naming when relevant: storage latency 10 ms (KB
 
 - Per-partition VCSA disk use (only a storage colour) → SSH `df -h` / `df -i`.
 - ESXi logs (vmkernel, hostd, vobd), esxtop-only metrics.
-- Performance contention (CPU ready, latency) → vSphere Client performance charts or esxtop.
+- Performance contention → `find_contention`. Block path loss → `get_storage_paths`.
+  Cluster headroom → `get_cluster_capacity`.
 - Firewall drops (use panos), array faults (use HPE-MSA), backup job state (use vbr).
 
 ## Known noisy states

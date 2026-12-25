@@ -43,8 +43,9 @@ def test_file_with_keyring_and_multi(monkeypatch: pytest.MonkeyPatch, tmp_path: 
     assert targets.resolve_target() is None  # ambiguous: must name one
     prod = targets.resolve_target("prod")
     dr = targets.resolve_target("dr")
-    assert prod is not None and prod.password == "p1"
-    assert dr is not None and dr.username == "other@vsphere.local" and dr.password == "envpw"
+    assert prod is not None and prod.password == "p1"  # pragma: allowlist secret
+    assert dr is not None and dr.username == "other@vsphere.local"
+    assert dr.password == "envpw"  # pragma: allowlist secret
     assert all("password" not in t for t in targets.list_targets())
 
 
@@ -69,7 +70,7 @@ def test_malformed_file_does_not_crash(monkeypatch: pytest.MonkeyPatch, tmp_path
     "text",
     [
         "header vmware-api-session-id: abcdef1234567890",
-        'cookie vmware_soap_session="52a1b2c3d4e5f6a7b8"',
+        'cookie vmware_soap_session="52a1b2c3d4e5f6a7b8"',  # pragma: allowlist secret
         "Authorization: Basic dXNlcjpwYXNz",
         "login password=hunter2 failed",
     ],
@@ -77,5 +78,10 @@ def test_malformed_file_does_not_crash(monkeypatch: pytest.MonkeyPatch, tmp_path
 def test_redact(text: str) -> None:
     out = redact_secrets(text)
     assert REDACTED in out
-    for secret in ("abcdef1234567890", "52a1b2c3d4e5f6a7b8", "dXNlcjpwYXNz", "hunter2"):
+    for secret in (
+        "abcdef1234567890",  # pragma: allowlist secret
+        "52a1b2c3d4e5f6a7b8",  # pragma: allowlist secret
+        "dXNlcjpwYXNz",
+        "hunter2",
+    ):
         assert secret not in out

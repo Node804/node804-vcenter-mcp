@@ -5,7 +5,8 @@ description: >-
   health check, snapshot and consolidation trouble after Veeam backups, full
   datastores, host Not Responding / Disconnected, VCSA appliance and service
   problems, certificate and license expiry, VM / host / datastore inventory, and
-  "who did what" event and task history. Read-only analysis. Use for any vSphere
+  "who did what" event and task history, slow VMs and contention, storage paths,
+  cluster capacity and maintenance readiness. Read-only analysis. Use for any vSphere
   question: "is vSphere healthy?", "why does this VM need consolidation?",
   "which datastore is filling up?", "who powered off X?", "what expires soon?".
 license: MIT
@@ -65,9 +66,17 @@ If unsure which tool fits, read `references/tool-map.md`.
 | "What expires soon?" / cert or license errors / hosts disconnected after renewal date | `references/playbooks/cert-and-license-expiry.md` |
 | "Host Not Responding / Disconnected" | `references/playbooks/host-not-responding.md` |
 
-Not covered by the tools: VM-slow / contention triage (CPU-ready %), storage
-path loss, maintenance readiness, capacity at N-1, unprotected-VM reconciliation
-with Veeam. Say so rather than guessing.
+No playbook, but covered by tools:
+
+- **"VM is slow"**: `find_contention`, then `get_performance` on the VM and its
+  host. High disk latency → `get_datastore_backing` and `get_storage_paths`. An
+  average hides a short spike: look at `max` and `max_at`.
+- **"Can we patch this host?"**: `check_maintenance_readiness`, then
+  `get_cluster_capacity`. Report `not_checked` with the verdict.
+- **"Can we lose a host?"**: `get_cluster_capacity`. It is a point-in-time load.
+
+Not covered by the tools: unprotected-VM reconciliation with Veeam. Say so rather
+than guessing.
 
 ## General workflow
 

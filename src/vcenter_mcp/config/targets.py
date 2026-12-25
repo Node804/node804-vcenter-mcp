@@ -212,7 +212,14 @@ def validate_target(*, name: str, host: str, port: int, username: str) -> str:
     if not 1 <= port <= 65535:
         raise ValueError(f"invalid port {port}.")
     try:
-        VCenterTarget(name=name, host=clean, port=port, username=username, password="unused")
+        # Placeholder: only the name and host are being validated here.
+        VCenterTarget(
+            name=name,
+            host=clean,
+            port=port,
+            username=username,
+            password="unused",  # noqa: S106  # pragma: allowlist secret
+        )
     except ValueError:
         raise ValueError(
             f"invalid name '{name}' (letters, digits, space, '.', '_' and '-'; 63 at most)."
