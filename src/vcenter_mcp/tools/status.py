@@ -92,7 +92,7 @@ def register_status_tools(ctx: ToolContext, *, audit_sink: AuditSink) -> None:
             "mode": summary["mode"],
             "tools_enabled": summary["tools_enabled"],
             "tools_blocked": summary["tools_blocked"],
-            # Phase 1 ships read tools only; write tiers (standard/full) arrive in phase 4.
+            # Only read tools are registered; standard/full modes add nothing.
             "writes_available": False,
             "tls": describe_tls(ctx.tls),
             "audit": audit_sink.describe(),

@@ -4,7 +4,7 @@ Environment variables:
 
 | Var                      | Purpose                                                       |
 |--------------------------|---------------------------------------------------------------|
-| ``VCENTER_MODE``         | RBAC mode. Default ``read``. (Phase 1 registers read tools only.) |
+| ``VCENTER_MODE``         | RBAC mode. Default ``read``. (Only read tools are registered.) |
 | ``VCENTER_AUDIT_LOG``    | Path to JSON-lines audit log. Unset = audit disabled.          |
 | ``VCENTER_TLS_VERIFY``   | true (default) / false.                                        |
 | ``VCENTER_TLS_CA``       | PEM bundle to trust (e.g. the VMCA root from /certs/download.zip). |
