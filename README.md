@@ -44,12 +44,45 @@ What makes it different from the community vCenter MCP servers:
 
 ## Install
 
-Requires Python 3.13 or newer.
+Published on PyPI as [`node804-vcenter`](https://pypi.org/project/node804-vcenter/).
+Requires Python 3.13 or newer. The `vcenter-mcp` package on PyPI is an unrelated
+project.
+
+### With pip
+
+In the folder where you want to keep the server:
 
 ```powershell
 py -3.13 -m venv .venv
 .venv\Scripts\python -m pip install node804-vcenter
 ```
+
+On macOS or Linux:
+
+```bash
+python3.13 -m venv .venv
+.venv/bin/python -m pip install node804-vcenter
+```
+
+The commands below use the Windows path `.venv\Scripts\`; on macOS and Linux use
+`.venv/bin/`.
+
+To upgrade, stop the MCP client that runs the server, then:
+
+```powershell
+.venv\Scripts\python -m pip install --upgrade node804-vcenter
+```
+
+### With uv
+
+```powershell
+uv tool install --python 3.13 node804-vcenter
+```
+
+This puts `node804-vcenter` and `node804-vcenter-setup` in uv's tool folder. If
+they aren't found, run `uv tool update-shell` and open a new terminal. Leave off
+the `.venv\Scripts\` prefix in the commands below. Upgrade with
+`uv tool upgrade node804-vcenter`.
 
 ## vCenter service account
 
@@ -93,7 +126,7 @@ If several vCenters share one login, set it once and leave it off each `add`:
 `list` shows the targets and where each password comes from; `remove <name>`
 deletes a target and its stored password; `add <name> <host> --password`
 replaces a password. `--password` takes no value: it always prompts. If the
-command isn't found, use `python -m vcenter_mcp.setup`. Restart the server after
+command isn't found, use `.venv\Scripts\python -m vcenter_mcp.setup`. Restart the server after
 a change.
 
 Hosts and usernames are saved in `~/.config/vcenter-mcp/vcenters.json`, which
@@ -147,6 +180,8 @@ off: download `https://<vcenter>/certs/download.zip`, extract the root `.crt`
 
 ## MCP client config
 
+Use the full path to the Python in the `.venv` you installed into:
+
 ```json
 {
   "mcpServers": {
@@ -159,9 +194,15 @@ off: download `https://<vcenter>/certs/download.zip`, extract the root `.crt`
 }
 ```
 
-The `vsphere-engineer` skill in `skills/` holds the playbooks (morning check,
+If you installed with uv, set `command` to `node804-vcenter` and leave out
+`args`. If the client can't find it, use the full path to the program in the
+folder that `uv tool dir --bin` prints.
+
+The `vsphere-engineer` skill holds the playbooks (morning check,
 snapshot consolidation, datastore full, cert/license expiry, host not
-responding) and the health model / tool map references.
+responding) and the health model / tool map references. It is in `skills/` in the
+repository, and is installed with the package under
+`.venv\Lib\site-packages\vcenter_mcp\skills\`.
 
 ## Verify on a real vCenter
 
