@@ -20,6 +20,11 @@
 | `list_clusters` | HA, admission control, DRS, size, status |
 | `get_cluster_capacity` | Load at N and N-1 (`host_failures` for more) |
 | `check_maintenance_readiness` | Blockers and warnings before a host enters maintenance mode |
+| `audit_vms` | VM hygiene, grouped by check (`cluster`, `check` to page one) |
+| `audit_host_config` | ESXi hardening and `drift_*` between hosts of a cluster (`cluster`, `check`) |
+| `find_reclaimable_capacity` | Storage, CPU and memory candidates over `days` of history (`cluster`, `check`) |
+| `get_lifecycle_compliance` | Last vLCM image compliance result per cluster |
+| `audit_permissions` | Administrator grants and risky roles; `verbose` for every assignment |
 | `get_properties` | Last resort: named API properties no other tool returns |
 | `get_snapshot_audit` | Snapshots, consolidation-needed, backup-named, VMs holding foreign disks |
 | `query_events` | Events in a required window; who did what; retention edge |

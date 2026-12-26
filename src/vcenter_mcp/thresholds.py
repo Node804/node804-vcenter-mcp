@@ -50,6 +50,11 @@ class Thresholds:
     host_cpu_warn_pct: float = 90
     host_memory_warn_pct: float = 95
     capacity_warn_pct: float = 80
+    # Audits (all unsourced defaults). vmx-14 is the vSphere 6.7 generation.
+    vm_hardware_min: float = 14
+    rightsize_cpu_peak_pct: float = 20
+    rightsize_memory_peak_pct: float = 20
+    compliance_scan_max_days: float = 7
 
 
 def _load() -> Thresholds:
@@ -79,6 +84,9 @@ SOURCES = {
     "memory_pressure": "server default, no vendor threshold",
     "host_load": "server default, no vendor threshold",
     "capacity": "server default, no vendor threshold",
+    "vm_hardware": "server default, no vendor threshold",
+    "rightsizing": "server default, no vendor threshold",
+    "compliance_scan": "server default, no vendor threshold",
     "vsphere7_eogs": "vSphere 7 End of General Support 2025-10-02 (KB 415405)",
 }
 

@@ -1,4 +1,4 @@
-"""Every property path the performance, storage and cluster tools request must exist in the vSphere API types."""
+"""Every property path the performance, storage, cluster and audit tools request must exist in the vSphere API types."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import pytest
 from pyVmomi import vim
 
 from vcenter_mcp.tools.performance import VM_PERF_PROPS
-from vcenter_mcp.vsphere import clusters, storage
+from vcenter_mcp.vsphere import clusters, host_config, reclaim, storage, vm_hygiene
 from vcenter_mcp.vsphere.inventory import CLUSTER_PROPS
 
 CASES = [
@@ -17,6 +17,10 @@ CASES = [
     (vim.VirtualMachine, clusters.MAINTENANCE_VM_PROPS),
     (vim.HostSystem, clusters.MAINTENANCE_HOST_PROPS),
     (vim.HostSystem, storage.HOST_STORAGE_PROPS),
+    (vim.VirtualMachine, vm_hygiene.HYGIENE_VM_PROPS),
+    (vim.VirtualMachine, reclaim.RECLAIM_VM_PROPS),
+    (vim.HostSystem, host_config.HOST_CONFIG_PROPS),
+    (vim.Datastore, (*reclaim.RECLAIM_DATASTORE_PROPS, "summary.multipleHostAccess")),
     (vim.ClusterComputeResource, CLUSTER_PROPS),
     (
         vim.Datastore,

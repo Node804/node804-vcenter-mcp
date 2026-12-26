@@ -341,6 +341,7 @@ __all__ = [
     "VM_METRICS",
     "Interval",
     "Metric",
+    "Plan",
     "Sampled",
     "analyze_performance",
     "choose_interval",

@@ -26,6 +26,7 @@ from node804_mcp_toolkit import Mode, ModeGate, describe_tls, open_sink, resolve
 from . import __version__
 from .config.targets import is_multi_target, list_targets, load_target_config
 from .tools._common import ToolContext
+from .tools.audits import register_audit_tools
 from .tools.clusters import register_cluster_tools
 from .tools.health import register_health_tools
 from .tools.history import register_history_tools
@@ -79,6 +80,10 @@ Capacity and maintenance: get_cluster_capacity and check_maintenance_readiness a
 point-in-time. "unknown" / "incomplete" means do not proceed on this evidence;
 always report not_checked before anyone enters maintenance mode.
 
+Audits (audit_vms, audit_host_config, find_reclaimable_capacity,
+get_lifecycle_compliance, audit_permissions) are for tidying up and review, not for
+"is it healthy?". A finding may be deliberate: ask first. Always report not_checked.
+
 Expected oddities: a VM holding another VM's disk is normal DURING a Veeam
 HotAdd job and a problem after it; backup-named snapshots should disappear
 when the job ends. vCLS VMs are system VMs.
@@ -107,6 +112,7 @@ register_performance_tools(ctx)
 register_storage_tools(ctx)
 register_cluster_tools(ctx)
 register_property_tools(ctx)
+register_audit_tools(ctx)
 
 
 def main() -> None:

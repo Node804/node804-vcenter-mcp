@@ -34,6 +34,11 @@ EXPECTED_TOOLS = {
     "get_cluster_capacity",
     "check_maintenance_readiness",
     "get_properties",
+    "audit_vms",
+    "audit_host_config",
+    "find_reclaimable_capacity",
+    "get_lifecycle_compliance",
+    "audit_permissions",
 }
 
 

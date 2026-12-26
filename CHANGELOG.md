@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0 — unreleased
+
+- Five read-only audits: `audit_vms`, `audit_host_config`, `find_reclaimable_capacity`, `get_lifecycle_compliance` and `audit_permissions`. Findings are grouped by check, with the rule and a full count. Missing data gives `incomplete`, never `no_findings`. Criteria are in `docs/audits.md`.
+- New `VCENTER_TH_*` thresholds: `VM_HARDWARE_MIN`, `RIGHTSIZE_CPU_PEAK_PCT`, `RIGHTSIZE_MEMORY_PEAK_PCT` and `COMPLIANCE_SCAN_MAX_DAYS`.
+
 ## 0.2.0 — unreleased
 
 - `get_performance` and `find_contention`: CPU ready, co-stop and limit % per vCPU, CPU/memory latency %, ballooning, swapping and disk latency, with the sample interval and statistics level. Counters that were not collected are `unavailable`, never zero.
