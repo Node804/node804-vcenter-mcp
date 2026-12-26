@@ -6,7 +6,8 @@ description: >-
   datastores, host Not Responding / Disconnected, VCSA appliance and service
   problems, certificate and license expiry, VM / host / datastore inventory, and
   "who did what" event and task history, slow VMs and contention, storage paths,
-  cluster capacity and maintenance readiness. Read-only analysis. Use for any vSphere
+  cluster capacity and maintenance readiness, and audits of VM hygiene, host hardening
+  and drift, reclaimable capacity, vLCM compliance and permissions. Read-only analysis. Use for any vSphere
   question: "is vSphere healthy?", "why does this VM need consolidation?",
   "which datastore is filling up?", "who powered off X?", "what expires soon?".
 license: MIT
@@ -74,6 +75,17 @@ No playbook, but covered by tools:
 - **"Can we patch this host?"**: `check_maintenance_readiness`, then
   `get_cluster_capacity`. Report `not_checked` with the verdict.
 - **"Can we lose a host?"**: `get_cluster_capacity`. It is a point-in-time load.
+
+- **"What should we clean up?"**: `audit_vms` and `find_reclaimable_capacity`. These are
+  candidates: never call a VM, snapshot or datastore safe to delete.
+- **"Are the hosts hardened / set up the same?"**: `audit_host_config`. The majority value
+  is a reference, not proof that it is right.
+- **"Are hosts up to date?"**: `get_lifecycle_compliance`. Compliant means "matches the
+  image". Clusters on baselines are not covered.
+- **"Who has admin?"**: `audit_permissions`. Group members and global permissions are not
+  visible, so say the list is not complete.
+
+For every audit, report `not_checked` and treat a finding as possibly deliberate.
 
 Not covered by the tools: unprotected-VM reconciliation with Veeam. Say so rather
 than guessing.

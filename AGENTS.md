@@ -58,9 +58,10 @@ live steps are in the README under "Verify on a real vCenter".
 | `_redact.py` | Scrubs session tokens, auth headers and passwords from error text |
 | `thresholds.py` | Health thresholds with their sources; `VCENTER_TH_*` overrides |
 | `tools/_common.py` | `ToolContext`, `soap_call()`, `client_call()`, `shape_rows()`, `partial_note()` |
-| `tools/status.py` · `health.py` · `inventory.py` · `history.py` · `performance.py` · `storage.py` · `clusters.py` · `properties.py` | Tools by area |
+| `tools/status.py` · `health.py` · `inventory.py` · `history.py` · `performance.py` · `storage.py` · `clusters.py` · `properties.py` · `audits.py` | Tools by area |
 | `vsphere/collect.py` | Bulk paged property reads; `Retrieved` records what was withheld |
 | `vsphere/health.py` | Pure analyzers: rows in, problems out |
+| `vsphere/audit.py` | Audit findings grouped by check, and their status (criteria: `docs/audits.md`) |
 | `vsphere/*.py` (others) | Reads and row builders by area |
 
 Tool modules fetch, call the `vsphere/` code and shape the output. Keep health

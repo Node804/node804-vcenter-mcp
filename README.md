@@ -13,7 +13,7 @@ for RBAC modes, JSONL audit, verify-by-default TLS, and lean responses.
 mocked REST API; use against a live vCenter has been limited. See "Verify on a
 real vCenter" below before relying on it.
 
-## Tools (23, all read)
+## Tools (28, all read)
 
 | Group | Tool | What it answers |
 |---|---|---|
@@ -25,6 +25,11 @@ real vCenter" below before relying on it.
 | | `get_storage_paths`, `get_datastore_backing` | Dead, single or uneven paths; datastore ↔ NAA/LUN or NFS export ↔ host mounts and paths |
 | Capacity | `list_clusters`, `get_cluster_capacity` | HA/DRS settings; load now (N) and with the largest host lost (N-1) |
 | | `check_maintenance_readiness` | Can each running VM leave this host? Names each blocker, and what it did not check |
+| Audits | `audit_vms` | VM hygiene: Tools, connected media, limits, old hardware, orphaned VMs |
+| | `audit_host_config` | ESXi hardening (vSphere 8 Security Configuration Guide), and settings that differ between hosts of a cluster |
+| | `find_reclaimable_capacity` | Powered-off VMs, old snapshots, empty datastores, oversized VMs (candidates, from history) |
+| | `get_lifecycle_compliance` | Do hosts match their cluster's vLCM image? Reads the last check, never starts one |
+| | `audit_permissions` | Administrator grants, risky and unused roles, and whether this server's own account can write |
 | Other | `get_properties` | Named vSphere API properties no other tool returns; credentials are withheld |
 | History | `get_snapshot_audit`, `query_events`, `list_tasks` | Veeam-aware snapshot audit (backup-named snapshots, proxies holding foreign disks); events with retention edge; tasks |
 
@@ -101,6 +106,9 @@ The built-in Read-only role cannot read licenses. Without the
 lists licenses under `unavailable`, and the health summary stays `incomplete`.
 To include license expiry, clone the role and add that privilege; it is not a
 read-only privilege, so decide whether that suits your environment.
+
+`get_lifecycle_compliance` probably also needs a vSphere Lifecycle Manager read
+privilege; without it, clusters are listed under `unavailable`. This is not confirmed.
 
 ## Configure
 
@@ -220,6 +228,13 @@ repository, and is installed with the package under
    counts and NAA IDs with the host's Storage Devices page.
 9. `get_cluster_capacity`, and `check_maintenance_readiness` on a host you are
    about to patch: compare with what DRS actually does.
+10. `audit_vms` and `audit_host_config`: check a few findings per group in the vSphere
+    Client, and that an unset syslog server is reported.
+11. `find_reclaimable_capacity`: compare a VM's `peak_pct` with its monthly or weekly chart.
+12. `get_lifecycle_compliance`: compare with the cluster's Updates tab. The tests use
+    mocked REST replies, so note any cluster that is wrongly `unavailable`.
+13. `audit_permissions verbose=true`: compare with Administration > Access Control. Note
+    whether global permissions appear.
 
 ## Development
 
